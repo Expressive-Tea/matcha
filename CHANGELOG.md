@@ -11,6 +11,16 @@ is pinned to is `CORE_VERSION` in `src/template.rs`, and each entry below says w
 
 ## [Unreleased]
 
+## [26.11.0-rc.3] - 2026-12-23
+
+### Changed
+
+- **New projects scaffold `@green-tea/core` 26.11.0-rc.3** (`CORE_VERSION`). That core release fixes
+  multipart requests whose quoted boundary holds a separator, and Bun streams that held back their
+  response head until the first event. The rest of it is mostly the experimental mesh. Projects
+  already scaffolded should run `npm install @green-tea/core@26.11.0-rc.3` or the equivalent for
+  their runtime.
+
 ## [26.11.0-rc.2] - 2026-11-23
 
 ### Changed
@@ -275,7 +285,8 @@ First tagged release. A single native binary, no JS runtime needed to install it
 - **A `curl | sh` installer** with sha256 verification, and cross-platform binaries attached
   to each release.
 
-[Unreleased]: https://github.com/Expressive-Tea/matcha/compare/v26.11.0-rc.2...HEAD
+[Unreleased]: https://github.com/Expressive-Tea/matcha/compare/v26.11.0-rc.3...HEAD
+[26.11.0-rc.3]: https://github.com/Expressive-Tea/matcha/compare/v26.11.0-rc.2...v26.11.0-rc.3
 [26.11.0-rc.2]: https://github.com/Expressive-Tea/matcha/compare/v26.11.0-rc.1...v26.11.0-rc.2
 [26.11.0-rc.1]: https://github.com/Expressive-Tea/matcha/compare/v26.9.0-beta.1...v26.11.0-rc.1
 [26.9.0-beta.1]: https://github.com/Expressive-Tea/matcha/compare/v26.9.0-beta.0...v26.9.0-beta.1
