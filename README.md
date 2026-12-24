@@ -163,6 +163,22 @@ adds npm with a `tsc` build to ESM only, and suggests the `@scope/green-tea-<nam
 requiring it. The package passes `deno test`, `node --test`,
 `bun test` and `deno publish --dry-run` as generated.
 
+### `matcha create provider|step --package`
+
+A provider or a step as a package of its own, for other apps to install.
+
+```sh
+matcha create provider "Redis Cache" --package=./redis-cache --scope acme
+matcha create step tenant --package=./tenant --scope acme --registry both
+```
+
+The package exports a base class, `redisCacheProvider()` or `tenantStep()`, and applies no decorator.
+The app writes `@Provider({ provides: 'redis-cache' }) class RedisCache extends redisCacheProvider() {}`
+in its own module, so it owns the token and can override any method. The other flags work as they do for
+`create plugin`. Without `--package`, both kinds still generate a class in your project.
+
+Every package declares what it is in `package.json`, as `"greenTea": { "kind": "provider" }`.
+
 At a terminal it asks for whatever the flags leave out. Without a terminal (CI, a pipe) it takes the
 defaults, and for anything that has no default it stops and names the flag to pass.
 

@@ -67,6 +67,10 @@ const TAKEN_TOKENS: &[&str] = &[
     "inbound", "abort",
 ];
 
+pub(crate) fn is_taken_token(token: &str) -> bool {
+    TAKEN_TOKENS.contains(&token)
+}
+
 /// `Users` stays `Users`; `current-user`, `current_user` and `current user` become `CurrentUser`.
 /// `None` for anything that cannot become a TypeScript class name.
 fn class_name(name: &str) -> Option<String> {
@@ -109,7 +113,7 @@ pub fn run(kind: &str, name: &str, check: bool) -> std::io::Result<()> {
         ));
     };
     let name = class.as_str();
-    if (kind == "step" || kind == "provider") && TAKEN_TOKENS.contains(&token(name).as_str()) {
+    if (kind == "step" || kind == "provider") && is_taken_token(&token(name)) {
         return Err(Error::new(
             ErrorKind::InvalidInput,
             format!(

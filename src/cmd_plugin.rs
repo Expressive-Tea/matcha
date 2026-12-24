@@ -1,13 +1,16 @@
 //! `matcha create plugin`: an in-app plugin folder by default, or, with
-//! `--package` or a yes, a package of its own.
+//! `--package` or a yes, a package of its own. `create provider|step --package`
+//! shares the package mode; without `--package` those live in `cmd_create`.
 
 use std::io::{self, BufRead, Error, ErrorKind, Write};
 use std::path::{Component, Path};
 
 use crate::ask::Ask;
-use crate::{entry, naming, plugin_files, wire};
+use crate::plugin_files::Kind;
+use crate::{cmd_create, entry, naming, plugin_files, wire};
 
 pub struct Opts {
+    pub kind: Kind,
     pub name: Option<String>,
     /// `None`: not asked for. `Some(None)`: `--package` with no directory.
     pub package: Option<Option<String>>,
@@ -29,7 +32,7 @@ pub fn run_with<R: BufRead, W: Write>(
 ) -> io::Result<()> {
     // A NAME given on the command line is checked before any question.
     if let Some(name) = &opts.name {
-        check_name(name)?;
+        check_name(opts.kind, name)?;
     }
     let package = match opts.package {
         Some(_) => true,
@@ -38,7 +41,10 @@ pub fn run_with<R: BufRead, W: Write>(
     if package {
         for (flag, given) in [("--folder", opts.folder.is_some()), ("--check", opts.check)] {
             if given {
-                println!("note: {flag} only applies to an in-app plugin; ignored");
+                println!(
+                    "note: {flag} only applies to an in-app {}; ignored",
+                    opts.kind.word()
+                );
             }
         }
         package_mode(opts, ask, root)
@@ -62,13 +68,19 @@ fn invalid(msg: String) -> Error {
 
 /// The slug for `raw`, or why it cannot be one: not a name, or a factory that
 /// would be a reserved word.
-fn check_name(raw: &str) -> io::Result<String> {
+fn check_name(kind: Kind, raw: &str) -> io::Result<String> {
+    let word = kind.word();
     let slug = naming::slug(raw).ok_or_else(|| {
         invalid(format!(
-            "'{raw}' does not make a plugin name: start with a letter, and use letters, digits, spaces or hyphens"
+            "'{raw}' does not make a {word} name: start with a letter, and use letters, digits, spaces or hyphens"
         ))
     })?;
-    let fun = naming::camel(&slug);
+    if kind != Kind::Plugin && cmd_create::is_taken_token(&slug) {
+        return Err(invalid(format!(
+            "a {word} named {raw} would provide '{slug}', which core already provides; pick another name"
+        )));
+    }
+    let fun = kind.factory_name(&slug);
     if naming::is_reserved(&fun) {
         return Err(invalid(format!(
             "'{raw}' would make the factory `{fun}`, which is a reserved word in TypeScript; pick another name"
@@ -78,14 +90,22 @@ fn check_name(raw: &str) -> io::Result<String> {
 }
 
 fn resolve_slug<R: BufRead, W: Write>(
+    kind: Kind,
     name: Option<String>,
     ask: &mut Ask<R, W>,
 ) -> io::Result<String> {
     let raw = match name {
         Some(n) => n,
-        None => ask.text("Plugin name?", None, "the NAME argument")?,
+        None => {
+            let question = match kind {
+                Kind::Plugin => "Plugin name?",
+                Kind::Provider => "Provider name?",
+                Kind::Step => "Step name?",
+            };
+            ask.text(question, None, "the NAME argument")?
+        }
     };
-    check_name(&raw)
+    check_name(kind, &raw)
 }
 
 /// Relative, and never climbing out: `..` or an absolute path would put the
@@ -123,7 +143,7 @@ fn in_app<R: BufRead, W: Write>(opts: Opts, ask: &mut Ask<R, W>, root: &Path) ->
         })
         .collect();
     let folder = folder.join("/");
-    let slug = resolve_slug(opts.name, ask)?;
+    let slug = resolve_slug(opts.kind, opts.name, ask)?;
 
     let fun = naming::camel(&slug);
     let src = std::fs::read_to_string(&entry_path)?;
@@ -185,7 +205,7 @@ fn in_app<R: BufRead, W: Write>(opts: Opts, ask: &mut Ask<R, W>, root: &Path) ->
     crate::cmd_create::maybe_check(opts.check)
 }
 
-const EMPTY_DIR: &str = "a plugin package needs an empty directory, so the package stays self-contained — pass --package=<dir> or run it in an empty folder";
+const EMPTY_DIR: &str = "package needs an empty directory, so the package stays self-contained — pass --package=<dir> or run it in an empty folder";
 const NPM_CONVENTION: &str =
     "green-tea-<x> is the naming convention; the plugin listing uses it to find green-tea plugins.";
 
@@ -254,14 +274,17 @@ fn package_mode<R: BufRead, W: Write>(
     } else {
         dir_shown
     };
+    let word = opts.kind.word();
     if dir.is_file() {
-        return Err(invalid(format!("{dir_shown} is a file; {EMPTY_DIR}")));
+        return Err(invalid(format!(
+            "{dir_shown} is a file; a {word} {EMPTY_DIR}"
+        )));
     }
     if dir.exists() && std::fs::read_dir(&dir)?.next().is_some() {
-        return Err(invalid(format!("{dir_shown}: {EMPTY_DIR}")));
+        return Err(invalid(format!("{dir_shown}: a {word} {EMPTY_DIR}")));
     }
 
-    let slug = resolve_slug(opts.name, ask)?;
+    let slug = resolve_slug(opts.kind, opts.name, ask)?;
     let scope = match opts.scope {
         Some(s) => s,
         None => ask.text("JSR scope?", None, "--scope")?,
@@ -306,7 +329,12 @@ fn package_mode<R: BufRead, W: Write>(
         None
     };
 
-    let package = plugin_files::Package { slug, scope, npm };
+    let package = plugin_files::Package {
+        kind: opts.kind,
+        slug,
+        scope,
+        npm,
+    };
     write_all(&dir, root, &plugin_files::package(&package))?;
     println!(
         "→ next: fill in the Runtimes table in README.md, then `deno test` and `deno publish`"
@@ -321,6 +349,7 @@ mod tests {
 
     fn opts(name: Option<&str>) -> Opts {
         Opts {
+            kind: Kind::Plugin,
             name: name.map(str::to_string),
             package: None,
             folder: None,

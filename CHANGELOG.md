@@ -13,6 +13,14 @@ is pinned to is `CORE_VERSION` in `src/template.rs`, and each entry below says w
 
 ## [26.11.0-rc.3] - 2026-12-23
 
+### Added
+
+- **`matcha create provider|step <Name> --package`** scaffolds a provider or a step as a package of its
+  own, as `create plugin --package` does for a plugin. The package exports a base class
+  (`redisCacheProvider()`, `tenantStep()`) and applies no decorator: the app extends it and writes
+  `@Provider` or `@Step` in its own module. Without `--package` both kinds work as before.
+- Generated packages, plugins included, declare `"greenTea": { "kind": ... }` in `package.json`.
+
 ### Changed
 
 - **New projects scaffold `@green-tea/core` 26.11.0-rc.3** (`CORE_VERSION`). That core release fixes

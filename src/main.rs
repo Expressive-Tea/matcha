@@ -60,13 +60,13 @@ fn main() {
             .filter(|(_, on)| *on)
             .map(|(flag, _)| flag)
             .collect();
-            let result = if kind != "plugin" && !stray.is_empty() {
-                Err(std::io::Error::new(
-                    std::io::ErrorKind::InvalidInput,
-                    format!("{} only apply to create plugin", stray.join(", ")),
-                ))
-            } else if kind == "plugin" {
+            // A plugin asks which mode it wants; a provider or a step is a class in this
+            // project unless `--package` says otherwise.
+            let packaged = plugin_files::Kind::parse(&kind)
+                .filter(|k| *k == plugin_files::Kind::Plugin || package.is_some());
+            let result = if let Some(kind) = packaged {
                 cmd_plugin::run(cmd_plugin::Opts {
+                    kind,
                     name,
                     package,
                     folder,
@@ -75,6 +75,14 @@ fn main() {
                     npm_name,
                     check,
                 })
+            } else if !stray.is_empty() {
+                Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidInput,
+                    format!(
+                        "{} only apply to create plugin, or to create provider|step with --package",
+                        stray.join(", ")
+                    ),
+                ))
             } else {
                 match name {
                     Some(name) => cmd_create::run(&kind, &name, check),
