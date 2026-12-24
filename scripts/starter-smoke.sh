@@ -79,10 +79,11 @@ done
 # the page is the same one, from the same public/index.html.
 code=$(curl -fsS -o /dev/null -w '%{http_code}' "http://localhost:$PORT/" 2>/dev/null || echo 000)
 [ "$code" = 200 ] || { echo "GET / returned $code"; echo '--- server log ---'; cat "$WORK/server.log"; exit 1; }
-# Read one frame and stop. `head -1` closing the pipe kills curl with SIGPIPE,
+# Read one frame and stop: the first non-empty line, because `serveBun` opens every
+# stream with a blank one since core 26.11.0-rc.3. `grep -m1` closing the pipe kills curl with SIGPIPE,
 # which under `pipefail` fails the pipeline for a stream that arrived exactly as
 # intended — hence the capture-then-compare instead of a piped `grep -q`.
-zen="$(curl -fsS -N --max-time 5 "http://localhost:$PORT/zen" 2>/dev/null | head -1 || true)"
+zen="$(curl -fsS -N --max-time 5 "http://localhost:$PORT/zen" 2>/dev/null | grep -m1 . || true)"
 case "$zen" in
   'data: {"zen":'*) ;;
   *) echo "GET /zen did not stream an SSE frame (got: ${zen:-<nothing>})"; cat "$WORK/server.log"; exit 1 ;;

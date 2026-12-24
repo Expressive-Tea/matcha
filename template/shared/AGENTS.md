@@ -40,6 +40,7 @@ matcha graph --format json        # the whole graph
 - `src/app.module.ts` lists the providers, steps and controllers with `@Module`.
 - `matcha create controller|step|provider|module|transformer <Name>` generates a piece and wires it into the module.
 - `matcha create plugin` scaffolds a plugin, in-app or (`--package`) as its own package.
+- `matcha create provider|step <Name> --package=DIR` scaffolds one as a package: a base class the app extends and decorates.
 - `matcha add sse|stream|buffer|ws|upload|cookie` adds a capability to a controller.
 
 ## Check your work

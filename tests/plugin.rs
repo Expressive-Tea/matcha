@@ -191,7 +191,7 @@ fn package_jsr_writes_the_tree_into_dir() {
     );
     let deno = std::fs::read_to_string(pkg.join("deno.json")).unwrap();
     assert!(deno.contains("\"name\": \"@acme/plugin-algo\""), "{deno}");
-    assert!(deno.contains("npm:@green-tea/core@26.11.0-rc.2"), "{deno}");
+    assert!(deno.contains("npm:@green-tea/core@26.11.0-rc.3"), "{deno}");
     // Without it `deno test` needs a `deno install` first, and then fails to
     // type-check `node:assert` for want of @types/node.
     assert!(deno.contains("\"nodeModulesDir\": \"auto\""), "{deno}");
@@ -627,4 +627,87 @@ fn packages_ship_a_license_and_node_types() {
         assert!(pj.contains("\"license\": \"MIT\""), "{registry}: {pj}");
         assert!(pj.contains("\"@types/node\""), "{registry}: {pj}");
     }
+}
+
+/// `(kind, factory, decorator)` for the two kinds that ship as base classes.
+const BASE_KINDS: [(&str, &str, &str); 2] = [
+    ("provider", "redisCacheProvider", "Provider"),
+    ("step", "redisCacheStep", "Step"),
+];
+
+#[test]
+fn provider_and_step_packages_ship_an_undecorated_base_class() {
+    for (kind, factory, decorator) in BASE_KINDS {
+        let d = tempdir().unwrap();
+        matcha(d.path())
+            .args(["create", kind, "Redis Cache", "--package=p"])
+            .args(["--scope", "acme"])
+            .assert()
+            .success();
+        let read = |f: &str| std::fs::read_to_string(d.path().join("p").join(f)).unwrap();
+
+        let index = read("src/index.ts");
+        assert!(
+            index.contains(&format!("export function {factory}(")),
+            "{index}"
+        );
+        // Core's metadata keys are module-local: a decorator applied here would be invisible to
+        // the app, so the package must not import core at all.
+        assert!(!index.contains("import"), "{index}");
+        assert!(
+            read("package.json").contains(&format!("\"kind\": \"{kind}\"")),
+            "{kind}"
+        );
+        let readme = read("README.md");
+        assert!(
+            readme.contains(&format!("extends {factory}() {{}}")),
+            "{readme}"
+        );
+        assert!(readme.contains(&format!("@{decorator}({{ provides: 'redis-cache'")));
+        assert!(!readme.contains("plugins: ["), "{readme}");
+    }
+}
+
+#[test]
+fn plugin_packages_declare_their_kind_too() {
+    let d = tempdir().unwrap();
+    matcha(d.path())
+        .args(["create", "plugin", "algo", "--package", "--scope", "acme"])
+        .assert()
+        .success();
+    let pj = std::fs::read_to_string(d.path().join("package.json")).unwrap();
+    assert!(pj.contains("\"kind\": \"plugin\""), "{pj}");
+}
+
+#[test]
+fn provider_and_step_without_package_stay_in_the_module() {
+    for (kind, ..) in BASE_KINDS {
+        let d = project(APP);
+        matcha(d.path())
+            .args(["create", kind, "Users"])
+            .assert()
+            .success();
+        assert!(d
+            .path()
+            .join(format!("src/{kind}s/users.{kind}.ts"))
+            .exists());
+
+        matcha(d.path())
+            .args(["create", kind, "Other", "--scope", "acme"])
+            .assert()
+            .failure()
+            .stderr(contains("with --package"));
+    }
+}
+
+#[test]
+fn a_package_may_not_default_to_a_token_core_provides() {
+    let d = tempdir().unwrap();
+    matcha(d.path())
+        .args(["create", "provider", "logger", "--package=p"])
+        .args(["--scope", "acme"])
+        .assert()
+        .failure()
+        .stderr(contains("core already provides"));
+    assert!(!d.path().join("p").exists());
 }
