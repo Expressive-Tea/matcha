@@ -17,6 +17,11 @@ is pinned to is `CORE_VERSION` in `src/template.rs`, and each entry below says w
   RUSTSEC-2026-0659. matcha parses the JSON your own app prints for `routes`, `graph` and the other
   introspection commands.
 
+### Changed
+
+- The scaffolded `AGENTS.md` says that steps run at the same time unless one needs the other, and that a
+  step that may reject the request takes `guard: true`. Both are new in core 26.11.0-rc.4.
+
 ## [26.11.0-rc.3] - 2026-12-23
 
 ### Added
