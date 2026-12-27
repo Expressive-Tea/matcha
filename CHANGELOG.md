@@ -11,6 +11,12 @@ is pinned to is `CORE_VERSION` in `src/template.rs`, and each entry below says w
 
 ## [Unreleased]
 
+### Security
+
+- `serde_json` is at least 1.0.157, which fixes RUSTSEC-2026-0649, RUSTSEC-2026-0650 and
+  RUSTSEC-2026-0659. matcha parses the JSON your own app prints for `routes`, `graph` and the other
+  introspection commands.
+
 ## [26.11.0-rc.3] - 2026-12-23
 
 ### Added
