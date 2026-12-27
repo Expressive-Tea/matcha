@@ -11,6 +11,9 @@ green-tea is new, so code that looks right from Express, Fastify or NestJS habit
   `next()`, and nothing mutates `req` or `res`.
 - A `@Provider` builds a value once at boot. A `@Step` computes a value per request. Each declares
   `provides` and `needs`, and green-tea derives the order from those declarations.
+- **Steps that do not need each other run at the same time.** The order of `steps: [...]` means nothing. List in
+  `needs` every token a step reads, and mark a step that may reject the request (auth, rate limit) with
+  `guard: true`: guards run first, one at a time, and no other step starts until they pass.
 - A handler declares what it needs **in its signature**: `@needs('user')`, `@param('id')`, `@body()`,
   `@query()`, `@cookie('name')`. Return a value to answer: an object becomes JSON 200, `undefined` becomes 204.
   Throw `Unauthorized`, `NotFound` or another `HttpError` to fail the request.

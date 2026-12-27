@@ -11,6 +11,23 @@ is pinned to is `CORE_VERSION` in `src/template.rs`, and each entry below says w
 
 ## [Unreleased]
 
+## [26.11.0-rc.4] - 2026-12-27
+
+### Security
+
+- `serde_json` is at least 1.0.157, which fixes RUSTSEC-2026-0649, RUSTSEC-2026-0650 and
+  RUSTSEC-2026-0659. matcha parses the JSON your own app prints for `routes`, `graph` and the other
+  introspection commands.
+
+### Changed
+
+- The scaffolded `AGENTS.md` says that steps run at the same time unless one needs the other, and that a
+  step that may reject the request takes `guard: true`. Both are new in core 26.11.0-rc.4.
+- **New projects scaffold `@green-tea/core` 26.11.0-rc.4** (`CORE_VERSION`). **That core release has a
+  breaking change:** steps that do not need each other run at the same time. In a project already
+  scaffolded, mark each step that may reject a request `guard: true` and list every token a step reads
+  in `needs`, then run `npm install @green-tea/core@26.11.0-rc.4` or the equivalent for your runtime.
+
 ## [26.11.0-rc.3] - 2026-12-23
 
 ### Added
